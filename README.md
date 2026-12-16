@@ -47,7 +47,7 @@ The application periodically checks for new MIDI input devices and will start li
    chmod +x ./scripts/*.sh
 
 On macOS, a LaunchAgent will be installed on npm install that automatically runs this tool in the background watching
-`~/Documents/MidiShellCommands` at login. See Daemon mode below.
+`~/Documents/MidiShellCommands` at login, plus one that keeps the GUI available. See Daemon mode and GUI below.
 
 ## Usage
 
@@ -75,9 +75,9 @@ On launch, you should see console output when a matching script is executed, for
 
 Executing noteon.72.sh
 
-## GUI (optional)
+## GUI
 
-A small web app for managing your commands, run on demand:
+A small web app for managing your commands. To open it:
 
 ```
 midi-shell-commands-gui
@@ -85,6 +85,10 @@ midi-shell-commands-gui
 
 It opens in your browser and edits the folder the background service watches (or `~/Documents/MidiShellCommands`). Pass a
 folder to edit a different one: `midi-shell-commands-gui ./scripts`. From a clone, `npm run gui` opens `./scripts`.
+
+On macOS the install also runs the GUI in the background (LaunchAgent `com.midi-shell-commands.gui`), so it's always at
+http://127.0.0.1:7313. Open it once with `midi-shell-commands-gui`; after that, that browser can just go to (or
+bookmark) http://127.0.0.1:7313. To skip the always-on GUI, install with `MIDI_SHELL_COMMANDS_GUI=off`.
 
 - **Add commands quickly.** Pick Terminal, Slack message or Web request, type the command, message or URL, and press
   Enter. New commands start out unbound (saved as `unbound.<name>.sh`, which MIDI never runs), so you can add a batch first.
@@ -97,8 +101,9 @@ folder to edit a different one: `midi-shell-commands-gui ./scripts`. From a clon
 - **Run / Test run** runs a command the same way the background service does and shows its output.
 - Deleted commands go to a `.trash` folder inside your scripts folder.
 
-Options: `--port <port>` (default 7313), `--no-open`, `--no-midi`. The GUI only listens on 127.0.0.1 and only accepts
-requests from the browser tab it opened.
+Options: `--port <port>` (default 7313), `--no-open`, `--no-midi`, `--service` (run without opening a browser, as the
+background GUI does). The GUI only listens on 127.0.0.1, and only browsers that opened its link can use it: the link's
+key is saved in `~/Library/Application Support/midi-shell-commands/gui-token`, readable only by you.
 
 Commands made in the GUI are ordinary scripts with a few comments at the top, so you can still edit them by hand:
 
@@ -140,8 +145,11 @@ chmod +x scripts/noteon.60.sh
   - Create the directory `~/Documents/MidiShellCommands` if it does not exist.
   - Install a LaunchAgent at `~/Library/LaunchAgents/com.midi-shell-commands.plist` that starts `midi-shell-commands` at login, watching
     that directory.
-  - Attempt to load the LaunchAgent immediately so it begins running right away.
-- Logs can be found at `~/Library/Logs/midi-shell-commands.stdout.log` and `~/Library/Logs/midi-shell-commands.stderr.log`.
+  - Install a second LaunchAgent, `com.midi-shell-commands.gui.plist`, that keeps the GUI running at http://127.0.0.1:7313
+    (skipped, and removed if present, when installed with `MIDI_SHELL_COMMANDS_GUI=off`).
+  - Attempt to load the LaunchAgents immediately so they begin running right away.
+- Logs can be found at `~/Library/Logs/midi-shell-commands.stdout.log` and `~/Library/Logs/midi-shell-commands.stderr.log`
+  (the GUI's are `midi-shell-commands-gui.stdout.log` and `.stderr.log`).
 - To manage the LaunchAgent manually:
   - Reload:
     `launchctl unload ~/Library/LaunchAgents/com.midi-shell-commands.plist && launchctl load -w ~/Library/LaunchAgents/com.midi-shell-commands.plist`

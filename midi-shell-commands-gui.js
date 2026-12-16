@@ -1,21 +1,25 @@
 #!/usr/bin/env node
 import childProcess from 'node:child_process';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createMidiMonitor } from './lib/gui/midi-monitor.js';
 import { createScriptsStore } from './lib/gui/scripts-store.js';
-import { createGuiServer } from './lib/gui/server.js';
+import { createGuiServer, sessionCookieName } from './lib/gui/server.js';
 import { getServiceStatus, readServiceConfig } from './lib/gui/service-status.js';
+import { loadOrCreateToken } from './lib/gui/token.js';
 import { log } from './lib/log.js';
 
 const DEFAULT_PORT = 7313;
-const USAGE = `Usage: midi-shell-commands-gui [scripts-directory] [--port <port>] [--no-open] [--no-midi]
+const USAGE = `Usage: midi-shell-commands-gui [scripts-directory] [--port <port>] [--no-open] [--no-midi] [--service]
 
 Opens a browser window for managing your MIDI shell command scripts.
 The scripts directory defaults to the one the background service watches,
-or ~/Documents/MidiShellCommands.`;
+or ~/Documents/MidiShellCommands. If the GUI is already running for that
+folder (it runs in the background on macOS), this just opens it.
+
+--service  Run as the always-on GUI: never open a browser, and wait for the
+           port if something else is using it.`;
 
 const options = parseArgs(process.argv.slice(2));
 const serviceConfig = readServiceConfig();
@@ -24,9 +28,15 @@ const dir = path.resolve(options.dir
   || path.join(os.homedir(), 'Documents', 'MidiShellCommands'));
 fs.mkdirSync(dir, { recursive: true });
 
+// The same key every time, so a browser that opened the GUI once can bookmark it.
+const token = loadOrCreateToken();
+
+if (!options.service && await openRunningGui()) {
+  process.exit(0);
+}
+
 // Test runs use the background service's PATH, so "works here" means "works when MIDI triggers it".
 const store = createScriptsStore(dir, { runPath: serviceConfig?.path });
-const token = crypto.randomBytes(24).toString('base64url');
 
 let server;
 let midiMonitor;
@@ -56,18 +66,24 @@ server.on('error', err => {
     server.listen(0, '127.0.0.1');
     return;
   }
+  // As a service, exit and let launchd try again in a few seconds.
   log(`Could not start the GUI: ${err.message}`);
   process.exit(1);
 });
 
 server.on('listening', () => {
-  const url = `http://127.0.0.1:${server.address().port}/?token=${token}`;
+  const address = `http://127.0.0.1:${server.address().port}`;
   midiMonitor?.start();
   log(`Managing scripts in ${dir}`);
-  log(`GUI running at ${url}`);
+  if (options.service) {
+    // Logs are no place for the key: midi-shell-commands-gui opens the page with it.
+    log(`GUI running at ${address} (run midi-shell-commands-gui to open it)`);
+    return;
+  }
+  log(`GUI running at ${address}/?token=${token}`);
   log('Press Ctrl+C to stop.');
   if (options.open) {
-    openBrowser(url);
+    openBrowser(`${address}/?token=${token}`);
   }
 });
 
@@ -83,8 +99,35 @@ function shutdown() {
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
+/**
+ * If a GUI for this folder is already answering on the port (usually the always-on one), opens that instead.
+ */
+async function openRunningGui() {
+  const address = `http://127.0.0.1:${options.port}`;
+  let state;
+  try {
+    const res = await fetch(`${address}/api/state`, {
+      headers: { Cookie: `${sessionCookieName(options.port)}=${token}` },
+      signal: AbortSignal.timeout(2000),
+    });
+    state = res.ok ? await res.json() : null;
+  }
+  catch {
+    return false;
+  }
+  if (!state || path.resolve(state.dir) !== dir) {
+    return false;
+  }
+  log(`The GUI is already running for ${dir}`);
+  log(`Open ${address}/?token=${token}`);
+  if (options.open) {
+    await openBrowser(`${address}/?token=${token}`);
+  }
+  return true;
+}
+
 function parseArgs(args) {
-  const result = { dir: undefined, port: DEFAULT_PORT, portExplicit: false, open: true, midi: process.platform !== 'win32' };
+  const result = { dir: undefined, port: DEFAULT_PORT, portExplicit: false, open: true, midi: process.platform !== 'win32', service: false };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--help' || arg === '-h') {
@@ -100,6 +143,10 @@ function parseArgs(args) {
       }
     }
     else if (arg === '--no-open') {
+      result.open = false;
+    }
+    else if (arg === '--service') {
+      result.service = true;
       result.open = false;
     }
     else if (arg === '--no-midi') {
@@ -125,9 +172,12 @@ function openBrowser(url) {
     : process.platform === 'win32'
       ? ['cmd', ['/c', 'start', '', url]]
       : ['xdg-open', [url]];
-  childProcess.execFile(command, args, err => {
-    if (err) {
-      log('Could not open a browser automatically; open the link above.');
-    }
+  return new Promise(resolve => {
+    childProcess.execFile(command, args, err => {
+      if (err) {
+        log('Could not open a browser automatically; open the link above.');
+      }
+      resolve();
+    });
   });
 }
