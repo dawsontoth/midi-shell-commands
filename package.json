@@ -5,6 +5,7 @@
   "repository": "https://github.com/dawsontoth/midi-shell-commands.git",
   "scripts": {
     "start": "node midi-shell-commands.js ./scripts",
+    "gui": "node midi-shell-commands-gui.js ./scripts",
     "postinstall": "node lib/post-install.js",
     "test": "vitest",
     "test:ci": "vitest run",
@@ -12,12 +13,13 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },
-  "description": "Execute shell scripts on MIDI note events; supports macOS daemon mode via LaunchAgent.",
+  "description": "Execute shell scripts on MIDI note events; supports macOS daemon mode via LaunchAgent and an optional GUI for managing scripts.",
   "type": "module",
   "keywords": [],
   "main": "midi-shell-commands.js",
   "bin": {
-    "midi-shell-commands": "midi-shell-commands.js"
+    "midi-shell-commands": "midi-shell-commands.js",
+    "midi-shell-commands-gui": "midi-shell-commands-gui.js"
   },
   "license": "ISC",
   "publishConfig": {
