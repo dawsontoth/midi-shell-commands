@@ -9,4 +9,8 @@ export default defineConfig([
     extends: ['js/recommended'],
     languageOptions: { globals: globals.node },
   },
+  {
+    files: ['lib/gui/public/**/*.js'],
+    languageOptions: { globals: globals.browser },
+  },
 ]);

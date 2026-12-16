@@ -75,6 +75,42 @@ On launch, you should see console output when a matching script is executed, for
 
 Executing noteon.72.sh
 
+## GUI (optional)
+
+A small web app for managing your commands, run on demand:
+
+```
+midi-shell-commands-gui
+```
+
+It opens in your browser and edits the folder the background service watches (or `~/Documents/MidiShellCommands`). Pass a
+folder to edit a different one: `midi-shell-commands-gui ./scripts`. From a clone, `npm run gui` opens `./scripts`.
+
+- **Add commands quickly.** Pick Terminal, Slack message or Web request, type the command, message or URL, and press
+  Enter. New commands start out unbound (saved as `unbound.<name>.sh`, which MIDI never runs), so you can add a batch first.
+- **Learn.** Click Learn on any command and press a key or pad; the command is bound to it. Or type the note, channel and
+  velocity right on the command.
+- **Slack messages** only need the text. Every Slack command posts to one webhook URL, set under Settings and saved in
+  `.midi-shell-commands.env` in your scripts folder (readable only by you).
+- **Live MIDI** shows everything your controllers send and which commands each press runs, with a Create link for
+  presses that don't run anything yet.
+- **Run / Test run** runs a command the same way the background service does and shows its output.
+- Deleted commands go to a `.trash` folder inside your scripts folder.
+
+Options: `--port <port>` (default 7313), `--no-open`, `--no-midi`. The GUI only listens on 127.0.0.1 and only accepts
+requests from the browser tab it opened.
+
+Commands made in the GUI are ordinary scripts with a few comments at the top, so you can still edit them by hand:
+
+```
+#!/bin/bash
+# @name Start recording
+# @description Tells the HyperDeck to start recording
+echo "record" | nc 10.1.32.129 9993
+```
+
+`@name` also shows up in the background service's log: `Executing noteon.0.13.37.sh (Start recording)`.
+
 ## Writing scripts
 
 - Place your executable files in the directory you pass to the app.
@@ -136,10 +172,12 @@ chmod +x scripts/noteon.60.sh
 
 ## Development
 
-- Main entry: `midi-shell-commands.js`
+- Main entry: `midi-shell-commands.js`; GUI entry: `midi-shell-commands-gui.js` (code in `lib/gui`)
 - Dependencies: `easymidi`
 - Helpful npm scripts:
   - `npm start` — starts the watcher using `./scripts` as the scripts directory.
+  - `npm run gui` — opens the GUI on `./scripts`.
+  - `npm test` — runs the tests.
 
 ## License
 

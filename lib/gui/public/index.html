@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>MIDI Shell Commands</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+        <path d="M7 5v8M12 5v8M17 5v8"></path>
+      </svg>
+      <h1>MIDI Shell Commands</h1>
+    </div>
+    <button type="button" class="folder" id="folder" title="Show in Finder"></button>
+    <div class="service" id="service" role="status"></div>
+    <button type="button" id="open-settings">Settings</button>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <main class="layout">
+    <section class="commands" aria-labelledby="commands-title">
+      <form class="quick-add" id="quick-add" autocomplete="off">
+        <div class="quick-add-head">
+          <h2 id="commands-title">Add a command</h2>
+          <div class="segmented" role="radiogroup" aria-label="Command type" id="quick-kind">
+            <label><input type="radio" name="quick-kind" value="shell" checked><span>Terminal</span></label>
+            <label><input type="radio" name="quick-kind" value="slack"><span>Slack message</span></label>
+            <label><input type="radio" name="quick-kind" value="get"><span>Web request</span></label>
+          </div>
+        </div>
+        <div class="quick-add-row">
+          <input type="text" id="quick-name" class="quick-name" placeholder="Name (optional)" aria-label="Name">
+          <input type="text" id="quick-value" class="quick-value mono" aria-label="Command">
+          <button type="submit" class="primary">Add</button>
+        </div>
+        <p class="hint" id="quick-hint"></p>
+      </form>
+
+      <div class="toolbar">
+        <h2>Commands</h2>
+        <input type="search" id="search" placeholder="Search…" aria-label="Search commands">
+        <label class="sort">Sort
+          <select id="sort">
+            <option value="trigger">by MIDI</option>
+            <option value="name">by name</option>
+          </select>
+        </label>
+        <button type="button" id="new-command">New…</button>
+      </div>
+      <div class="notice" id="convert-notice" hidden></div>
+      <ul class="command-list" id="command-list"></ul>
+      <div class="empty" id="empty" hidden></div>
+      <details class="others" id="others" hidden>
+        <summary></summary>
+        <ul id="other-list"></ul>
+      </details>
+    </section>
+
+    <aside class="activity" aria-labelledby="activity-title">
+      <div class="activity-head">
+        <h2 id="activity-title">Live MIDI</h2>
+        <button type="button" class="ghost small" id="clear-feed">Clear</button>
+      </div>
+      <p class="inputs" id="inputs"></p>
+      <ol class="feed" id="feed"></ol>
+      <p class="feed-empty" id="feed-empty">Press a key or pad on your controller to see it here.</p>
+      <p class="footnote">The background service runs your commands. This window only shows which ones it would run.</p>
+    </aside>
+  </main>
+
+  <dialog class="editor" id="editor">
+    <form method="dialog" id="editor-form" novalidate>
+      <header>
+        <h2 id="editor-title">New command</h2>
+        <button type="button" class="ghost icon" id="editor-close" aria-label="Close">✕</button>
+      </header>
+
+      <div class="editor-body">
+        <div class="segmented wide" role="radiogroup" aria-label="Command type" id="f-kind">
+          <label><input type="radio" name="f-kind" value="shell"><span>Terminal command</span></label>
+          <label><input type="radio" name="f-kind" value="slack"><span>Slack message</span></label>
+          <label><input type="radio" name="f-kind" value="get"><span>Web request (GET)</span></label>
+        </div>
+
+        <label class="field">
+          <span>Name</span>
+          <input type="text" id="f-name" placeholder="e.g. Start recording" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Description <em>optional</em></span>
+          <input type="text" id="f-description" placeholder="e.g. Tells the HyperDeck to start recording" autocomplete="off">
+        </label>
+
+        <div class="kind-fields" data-kind="slack">
+          <label class="field">
+            <span>Message</span>
+            <textarea id="f-text" rows="3" placeholder="We are taking communion now."></textarea>
+          </label>
+          <p class="hint" id="slack-hint"></p>
+        </div>
+
+        <div class="kind-fields" data-kind="get">
+          <label class="field">
+            <span>URL</span>
+            <input type="text" class="mono" id="f-url" placeholder="https://example.com/api/start" spellcheck="false" autocomplete="off">
+          </label>
+          <p class="hint">Sends a GET request to this URL when triggered.</p>
+        </div>
+
+        <div class="kind-fields" data-kind="shell">
+          <div class="script-head">
+            <span class="label">Commands</span>
+            <select id="template" aria-label="Insert a template">
+              <option value="">Insert a template…</option>
+            </select>
+          </div>
+          <input type="text" class="mono shebang" id="f-shebang" aria-label="Interpreter line" spellcheck="false">
+          <textarea class="mono" id="f-body" rows="8" spellcheck="false" aria-label="Script commands"
+                    placeholder="echo &quot;record&quot; | nc 10.1.32.129 9993"></textarea>
+          <p class="hint" id="readonly-note" hidden>This file isn't plain text, so only its MIDI trigger can be changed here.</p>
+        </div>
+
+        <fieldset class="trigger">
+          <legend>MIDI trigger</legend>
+          <div class="learn-row">
+            <button type="button" id="learn">Learn from MIDI</button>
+            <span class="learn-status" id="learn-status"></span>
+          </div>
+          <div class="trigger-grid">
+            <label class="field">
+              <span>Event</span>
+              <select id="f-type">
+                <option value="noteon">Note On</option>
+                <option value="noteoff">Note Off</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Note <em id="f-note-name"></em></span>
+              <input type="number" id="f-note" min="0" max="127" step="1" placeholder="None">
+            </label>
+            <label class="field">
+              <span>Channel</span>
+              <input type="number" id="f-channel" min="0" max="15" step="1" placeholder="Any">
+            </label>
+            <label class="field">
+              <span>Velocity</span>
+              <input type="number" id="f-velocity" min="0" max="127" step="1" placeholder="Any">
+            </label>
+          </div>
+          <p class="hint" id="trigger-summary"></p>
+        </fieldset>
+
+        <div class="run-output" id="run-output" hidden>
+          <div class="run-status" id="run-status"></div>
+          <pre id="run-text"></pre>
+        </div>
+
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+      </div>
+
+      <footer>
+        <button type="button" class="danger ghost" id="delete">Move to trash</button>
+        <span class="spacer"></span>
+        <button type="button" id="test-run" title="Runs what's in the editor now, from your scripts folder (⌘↩)">Test run</button>
+        <button type="submit" class="primary" id="save">Save</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="editor settings" id="settings">
+    <form method="dialog" id="settings-form" novalidate>
+      <header>
+        <h2>Settings</h2>
+        <button type="button" class="ghost icon" id="settings-close" aria-label="Close">✕</button>
+      </header>
+      <div class="editor-body">
+        <label class="field">
+          <span>Slack webhook URL</span>
+          <input type="text" class="mono" id="s-slack" placeholder="https://hooks.slack.com/services/T000/B000/XXXX" spellcheck="false" autocomplete="off">
+        </label>
+        <p class="hint" id="s-slack-hint"></p>
+        <label class="check">
+          <input type="checkbox" id="s-learn-velocity">
+          <span>When learning, also match the exact velocity</span>
+        </label>
+        <p class="hint">Off: a pad works however hard you press it. Turn on if your controller uses velocity to tell buttons apart.</p>
+        <p class="form-error" id="settings-error" role="alert" hidden></p>
+      </div>
+      <footer>
+        <span class="spacer"></span>
+        <button type="button" id="settings-cancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
