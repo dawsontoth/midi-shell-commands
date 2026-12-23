@@ -90,12 +90,13 @@ On macOS the install also runs the GUI in the background (LaunchAgent `com.midi-
 http://127.0.0.1:7313. Open it once with `midi-shell-commands-gui`; after that, that browser can just go to (or
 bookmark) http://127.0.0.1:7313. To skip the always-on GUI, install with `MIDI_SHELL_COMMANDS_GUI=off`.
 
-- **Add commands quickly.** Pick Terminal, Slack message or Web request, type the command, message or URL, and press
-  Enter. New commands start out unbound (saved as `unbound.<name>.sh`, which MIDI never runs), so you can add a batch first.
+- **Add commands quickly.** Pick Terminal, Slack message, Web request or ATEM switcher, type the command, message or URL
+  (or choose the ATEM action), and press Enter. New commands start out unbound (saved as `unbound.<name>.sh`, which MIDI never runs), so you can add a batch first.
 - **Learn.** Click Learn on any command and press a key or pad; the command is bound to it. Or type the note, channel and
   velocity right on the command.
 - **Slack messages** only need the text. Every Slack command posts to one webhook URL, set under Settings and saved in
   `.midi-shell-commands.env` in your scripts folder (readable only by you).
+- **ATEM switcher** commands control M/E 1 of a Blackmagic ATEM. See below.
 - **Live MIDI** shows everything your controllers send and which commands each press runs, with a Create link for
   presses that don't run anything yet.
 - **Run / Test run** runs a command the same way the background service does and shows its output.
@@ -116,6 +117,32 @@ echo "record" | nc 10.1.32.129 9993
 
 `@name` also shows up in the background service's log: `Executing noteon.0.13.37.sh (Start recording)`.
 
+## ATEM switchers
+
+Enter the switcher's IP address under Settings (Check connects and lists its inputs, without changing anything), then add
+an ATEM switcher command:
+
+| Action            | What it does on M/E 1                                                 |
+|-------------------|-----------------------------------------------------------------------|
+| Set program input | Puts an input on program. The input is the note's velocity, or fixed. |
+| Set preview input | Puts an input on preview. The input is the note's velocity, or fixed. |
+| Cut               | Cuts between preview and program.                                     |
+| Auto transition   | Runs the current transition.                                          |
+
+With the input left blank, one channel and note covers every camera: velocity 1 is input 1, velocity 2 is input 2, and so on.
+
+- Velocity 0 is ignored, because many controllers send it when a key is released.
+- ATEM commands run one at a time in the order their notes arrive, so "set preview" and "cut" can be sent back to back.
+- An input the switcher doesn't have is reported as an error instead of being ignored.
+
+Scripts can use the same command directly, and `info` shows the inputs and what's on program and preview:
+
+```
+midi-shell-commands-atem 192.168.10.240 info
+midi-shell-commands-atem 192.168.10.240 program 3
+midi-shell-commands-atem 192.168.10.240 cut
+```
+
 ## Writing scripts
 
 - Place your executable files in the directory you pass to the app.
@@ -125,6 +152,11 @@ echo "record" | nc 10.1.32.129 9993
   directory.
 - You can write scripts in any language available on your system (sh, bash, Python, etc.). Ensure the shebang is present and the file is
   executable.
+
+- Scripts can read the note that ran them from `$MIDI_EVENT` (`noteon` or `noteoff`), `$MIDI_NOTE`, `$MIDI_CHANNEL` and
+  `$MIDI_VELOCITY`. For example, `noteon.60.1.sh` can use the velocity as a value from 0 to 127.
+- A script runs at most once a second, so the same note from two MIDI inputs doesn't run it twice. If it uses
+  `$MIDI_VELOCITY`, a different velocity always runs it.
 
 Example Bash script (saved as `scripts/noteon.60.sh`):
 
@@ -180,7 +212,8 @@ chmod +x scripts/noteon.60.sh
 
 ## Development
 
-- Main entry: `midi-shell-commands.js`; GUI entry: `midi-shell-commands-gui.js` (code in `lib/gui`)
+- Main entry: `midi-shell-commands.js`; GUI entry: `midi-shell-commands-gui.js` (code in `lib/gui`); ATEM command:
+  `midi-shell-commands-atem.js` (code in `lib/atem`)
 - Dependencies: `easymidi`
 - Helpful npm scripts:
   - `npm start` — starts the watcher using `./scripts` as the scripts directory.

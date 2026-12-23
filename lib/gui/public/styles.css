@@ -20,6 +20,8 @@
   --slack-soft: #f3e8f7;
   --get: #1c64a8;
   --get-soft: #e3f0fb;
+  --atem: #9a4a00;
+  --atem-soft: #fdeedd;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   --radius: 10px;
   --shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 2px 8px rgb(0 0 0 / 4%);
@@ -48,6 +50,8 @@
     --slack-soft: #3a2541;
     --get: #8cc4f5;
     --get-soft: #1d3142;
+    --atem: #ffb86b;
+    --atem-soft: #40290f;
     --shadow: none;
   }
 }
@@ -272,6 +276,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible {
 }
 .kind-slack { background: var(--slack-soft); color: var(--slack); border-color: transparent; }
 .kind-get { background: var(--get-soft); color: var(--get); border-color: transparent; }
+.kind-atem { background: var(--atem-soft); color: var(--atem); border-color: transparent; }
 
 .binding {
   display: flex;
@@ -401,6 +406,9 @@ input:focus, select:focus, textarea:focus, button:focus-visible {
 .field { display: grid; gap: 4px; }
 .field > span, .label { font-size: 12.5px; font-weight: 500; color: var(--muted); }
 .field em { font-style: normal; font-weight: 400; color: var(--faint); }
+.atem-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+.with-button { display: flex; gap: 8px; }
+.with-button input { flex: 1; min-width: 0; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .check input { margin: 0; }
 
