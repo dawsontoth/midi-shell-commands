@@ -33,11 +33,13 @@
             <label><input type="radio" name="quick-kind" value="shell" checked><span>Terminal</span></label>
             <label><input type="radio" name="quick-kind" value="slack"><span>Slack message</span></label>
             <label><input type="radio" name="quick-kind" value="get"><span>Web request</span></label>
+            <label><input type="radio" name="quick-kind" value="atem"><span>ATEM switcher</span></label>
           </div>
         </div>
         <div class="quick-add-row">
           <input type="text" id="quick-name" class="quick-name" placeholder="Name (optional)" aria-label="Name">
           <input type="text" id="quick-value" class="quick-value mono" aria-label="Command">
+          <select id="quick-atem" class="quick-value" aria-label="What the ATEM should do" hidden></select>
           <button type="submit" class="primary">Add</button>
         </div>
         <p class="hint" id="quick-hint"></p>
@@ -87,6 +89,7 @@
           <label><input type="radio" name="f-kind" value="shell"><span>Terminal command</span></label>
           <label><input type="radio" name="f-kind" value="slack"><span>Slack message</span></label>
           <label><input type="radio" name="f-kind" value="get"><span>Web request (GET)</span></label>
+          <label><input type="radio" name="f-kind" value="atem"><span>ATEM switcher</span></label>
         </div>
 
         <label class="field">
@@ -114,6 +117,21 @@
           <p class="hint">Sends a GET request to this URL when triggered.</p>
         </div>
 
+        <div class="kind-fields" data-kind="atem">
+          <div class="atem-grid">
+            <label class="field">
+              <span>Action on M/E 1</span>
+              <select id="f-atem-action"></select>
+            </label>
+            <label class="field" id="f-atem-input-field">
+              <span>Input</span>
+              <input type="number" id="f-atem-input" min="0" max="65535" step="1" placeholder="From velocity">
+            </label>
+          </div>
+          <p class="hint" id="atem-input-hint">Leave Input blank and the note's velocity picks it: velocity 3 is input 3. Or type a number to always use that input.</p>
+          <p class="hint" id="atem-hint"></p>
+        </div>
+
         <div class="kind-fields" data-kind="shell">
           <div class="script-head">
             <span class="label">Commands</span>
@@ -124,6 +142,7 @@
           <input type="text" class="mono shebang" id="f-shebang" aria-label="Interpreter line" spellcheck="false">
           <textarea class="mono" id="f-body" rows="8" spellcheck="false" aria-label="Script commands"
                     placeholder="echo &quot;record&quot; | nc 10.1.32.129 9993"></textarea>
+          <p class="hint">The note that ran it is in <code>$MIDI_NOTE</code>, <code>$MIDI_CHANNEL</code> and <code>$MIDI_VELOCITY</code>.</p>
           <p class="hint" id="readonly-note" hidden>This file isn't plain text, so only its MIDI trigger can be changed here.</p>
         </div>
 
@@ -186,6 +205,14 @@
           <input type="text" class="mono" id="s-slack" placeholder="https://hooks.slack.com/services/T000/B000/XXXX" spellcheck="false" autocomplete="off">
         </label>
         <p class="hint" id="s-slack-hint"></p>
+        <label class="field">
+          <span>ATEM address</span>
+          <span class="with-button">
+            <input type="text" class="mono" id="s-atem" placeholder="192.168.10.240" spellcheck="false" autocomplete="off">
+            <button type="button" id="s-atem-check" title="Connects and lists its inputs. Doesn't change anything.">Check</button>
+          </span>
+        </label>
+        <p class="hint" id="s-atem-hint" role="status"></p>
         <label class="check">
           <input type="checkbox" id="s-learn-velocity">
           <span>When learning, also match the exact velocity</span>

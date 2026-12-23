@@ -13,12 +13,13 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },
-  "description": "Execute shell scripts on MIDI note events; supports macOS daemon mode via LaunchAgent and an optional GUI for managing scripts.",
+  "description": "Execute shell scripts on MIDI note events; supports macOS daemon mode via LaunchAgent, an optional GUI for managing scripts, and Blackmagic ATEM switchers.",
   "type": "module",
   "keywords": [],
   "main": "midi-shell-commands.js",
   "bin": {
     "midi-shell-commands": "midi-shell-commands.js",
+    "midi-shell-commands-atem": "midi-shell-commands-atem.js",
     "midi-shell-commands-gui": "midi-shell-commands-gui.js"
   },
   "license": "ISC",
